@@ -6,14 +6,14 @@ import { getSupabase } from "@/lib/supabase";
 export async function POST(request: Request) {
   try {
     const { gameId, roundNumber, lat, lng } = await request.json();
-    if (typeof gameId !== "string" || !Number.isInteger(roundNumber) || roundNumber < 1 || roundNumber > 5 ||
+    if (typeof gameId !== "string" || !/^\d+$/.test(gameId) || !Number.isInteger(roundNumber) || roundNumber < 1 || roundNumber > 5 ||
       typeof lat !== "number" || typeof lng !== "number" || !Number.isFinite(lat) || !Number.isFinite(lng) || !isInsidePoland(lat, lng)) {
       return NextResponse.json({ error: "Wskaż poprawny punkt na terenie Polski." }, { status: 400 });
     }
     const supabase = getSupabase();
     const nextCity = roundNumber < 5 ? await getRandomCity(supabase, gameId) : null;
     const { data, error } = await supabase.rpc("submit_guess", {
-      p_game_id: gameId,
+      p_user_id: gameId,
       p_round_number: roundNumber,
       p_lat: lat,
       p_lng: lng,
@@ -22,7 +22,9 @@ export async function POST(request: Request) {
     if (error) throw error;
     return NextResponse.json(data);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Nie udało się zatwierdzić strzału.";
+    const message = error instanceof Error ? error.message :
+      typeof error === "object" && error !== null && "message" in error ? String(error.message) :
+        "Nie udało się zatwierdzić strzału.";
     return NextResponse.json({ error: message }, { status: 400 });
   }
 }

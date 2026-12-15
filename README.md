@@ -6,7 +6,8 @@ Gra geograficzna w Next.js, TypeScript, Leaflet i Supabase. W każdej z 5 rund g
 
 - Node.js 20.6 lub nowszy i npm
 - Konto Supabase oraz utworzony projekt
-- Tabela `public.cities` z kolumnami `id`, `country`, `name`, `lat`, `lng`
+- Tabela `public.miasta` z kolumnami `id`, `country`, `name`, `lat`, `lng`
+- Tabela `public.uzytkownicy` z kolumnami `id`, `nazwa`, `wynik`
 - Funkcja `public.losowe_miasto()` zwracająca `name`, `lat` i `lng`
 
 ## Konfiguracja
@@ -16,14 +17,15 @@ Gra geograficzna w Next.js, TypeScript, Leaflet i Supabase. W każdej z 5 rund g
 
 	```env
 	NEXT_PUBLIC_SUPABASE_URL=https://twoj-projekt.supabase.co
+	SUPABASE_SECRET_KEY=twoj_serwerowy_klucz_supabase
 	SUPABASE_SERVICE_ROLE_KEY=twoj_klucz_service_role
 	```
 
-	URL i klucz znajdziesz w ustawieniach projektu Supabase. Klucz `service_role` jest sekretem serwera: nie umieszczaj go w kodzie przeglądarki ani w repozytorium. Plik `.env.local` jest ignorowany przez Git.
+	URL i klucze znajdziesz w ustawieniach projektu Supabase. Uzupełnij jeden z kluczy serwerowych: `SUPABASE_SECRET_KEY` albo starszy `SUPABASE_SERVICE_ROLE_KEY`. Klucz `publishable` nie zastępuje klucza serwerowego. Nie umieszczaj kluczy serwerowych w kodzie przeglądarki ani w repozytorium. Plik `.env.local` jest ignorowany przez Git.
 
-3. W Supabase otwórz **SQL Editor**, wklej zawartość `supabase/migrations/001_schema.sql` i uruchom. Migracja tworzy tabele `games`, `rounds` oraz funkcje serwerowe. Korzysta z istniejącej tabeli `cities`, której nie zmienia.
+3. W Supabase otwórz **SQL Editor**, wklej zawartość `supabase/migrations/001_schema.sql` i uruchom. Migracja tworzy tabelę rund `rundy` i funkcje serwerowe. Korzysta z istniejących tabel `miasta` i `uzytkownicy`, których nie zmienia.
 
-Funkcja `losowe_miasto()` powinna zwracać nazwę miasta oraz współrzędne `lat`, `lng`; aplikacja dopasowuje wynik do wiersza w tabeli `cities`.
+Funkcja `losowe_miasto()` powinna zwracać nazwę miasta oraz współrzędne `lat`, `lng`; aplikacja dopasowuje wynik do wiersza w tabeli `miasta`. Nick i łączny wynik zapisują się w `uzytkownicy.nazwa` i `uzytkownicy.wynik`.
 
 ## Uruchomienie
 
@@ -39,6 +41,6 @@ Odległość jest liczona wzorem haversine z promieniem Ziemi 6371 km. Punkty za
 
 ## Tabele
 
-- `cities`: istniejąca tabela z `id`, `country`, `name`, `lat`, `lng`.
-- `games`: nick gracza, suma punktów i stan gry.
-- `rounds`: numer rundy, wylosowane miasto, strzał, odległość i punkty.
+- `miasta`: istniejąca tabela miast.
+- `uzytkownicy`: istniejąca tabela graczy i ich łącznych wyników.
+- `rundy`: miasto, strzał, odległość i punkty w każdej rundzie.

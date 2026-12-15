@@ -86,7 +86,7 @@ export default function Home() {
         <div className="game-foot"><span>{game ? String(game.round_number).padStart(2, "0") : "01"} — 05 <i> / </i> RUND</span><span>POLSKA · 2026</span><span>WYNIKI ZAPISYWANE AUTOMATYCZNIE</span></div>
       </section>
       <section className="leaderboard" id="ranking"><div className="leaderboard-heading"><p className="eyebrow">NAJLEPSI GRACZE</p><h2>Ranking <span>— TOP 20</span></h2></div>{ranking.length ? <ol className="ranking-list">{ranking.map((entry, index) => <li key={`${entry.nickname}-${index}`}><span>{String(index + 1).padStart(2, "0")}</span><b>{entry.nickname}</b><strong>{entry.score} PKT</strong></li>)}</ol> : <p>Ranking pojawi się po ukończeniu pierwszej gry.</p>}</section>
-      <footer>ATLAS / PL <span>PROJEKT EDUKACYJNY · DANE GEONAMES</span></footer>
+      <footer>ATLAS / PL <span>PROJEKT EDUKACYJNY · DANE SUPABASE</span></footer>
     </main>
   );
 }

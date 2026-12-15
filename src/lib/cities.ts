@@ -22,9 +22,9 @@ function parseCity(value: unknown): Omit<City, "id"> | null {
 export async function getRandomCity(supabase: SupabaseClient, gameId?: string): Promise<City> {
   const usedIds = new Set<number>();
   if (gameId) {
-    const { data, error } = await supabase.from("rounds").select("city_id").eq("game_id", gameId);
+    const { data, error } = await supabase.from("rundy").select("miasto_id").eq("uzytkownik_id", gameId);
     if (error) throw error;
-    for (const row of data ?? []) usedIds.add(Number(row.city_id));
+    for (const row of data ?? []) usedIds.add(Number(row.miasto_id));
   }
 
   for (let attempt = 0; attempt < 20; attempt++) {
@@ -36,14 +36,14 @@ export async function getRandomCity(supabase: SupabaseClient, gameId?: string): 
     }
 
     const { data: rows, error: lookupError } = await supabase
-      .from("cities")
+      .from("miasta")
       .select("id, name, lat, lng")
       .eq("country", "PL")
       .eq("name", selected.name);
     if (lookupError) throw lookupError;
 
     const city = rows?.find((row) => Math.abs(Number(row.lat) - selected.lat) < 0.000001 && Math.abs(Number(row.lng) - selected.lng) < 0.000001);
-    if (!city) throw new Error(`Nie znaleziono miasta ${selected.name} w tabeli cities.`);
+    if (!city) throw new Error(`Nie znaleziono miasta ${selected.name} w tabeli miasta.`);
     if (!usedIds.has(Number(city.id))) return { id: Number(city.id), name: city.name, lat: Number(city.lat), lng: Number(city.lng) };
   }
 

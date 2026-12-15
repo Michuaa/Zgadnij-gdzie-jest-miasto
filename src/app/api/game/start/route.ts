@@ -14,7 +14,9 @@ export async function POST(request: Request) {
     if (error) throw error;
     return NextResponse.json(data);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Nie udało się rozpocząć gry.";
+    const message = error instanceof Error ? error.message :
+      typeof error === "object" && error !== null && "message" in error ? String(error.message) :
+        "Nie udało się rozpocząć gry.";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

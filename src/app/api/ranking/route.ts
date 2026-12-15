@@ -2,17 +2,11 @@ import { NextResponse } from "next/server";
 import { getSupabase } from "@/lib/supabase";
 
 export async function GET() {
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)) {
     return NextResponse.json([]);
   }
   try {
-    const { data, error } = await getSupabase()
-      .from("games")
-      .select("nickname, score, finished_at")
-      .eq("finished", true)
-      .order("score", { ascending: false })
-      .order("finished_at", { ascending: true })
-      .limit(20);
+    const { data, error } = await getSupabase().rpc("get_ranking");
     if (error) throw error;
     return NextResponse.json(data);
   } catch {
