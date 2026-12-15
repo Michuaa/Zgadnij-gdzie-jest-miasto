@@ -1,15 +1,5 @@
 create extension if not exists pgcrypto;
 
-create table if not exists public.cities (
-  id bigint generated always as identity primary key,
-  name text not null,
-  voivodeship text not null default '',
-  population integer not null check (population >= 40000),
-  lat double precision not null check (lat between 48.9 and 55.0),
-  lng double precision not null check (lng between 13.9 and 24.31),
-  unique (name, lat, lng)
-);
-
 create table if not exists public.games (
   id uuid primary key default gen_random_uuid(),
   nickname text not null check (char_length(btrim(nickname)) between 2 and 20),
@@ -37,11 +27,15 @@ create table if not exists public.rounds (
 create index if not exists games_ranking_idx on public.games (score desc, finished_at asc) where finished;
 create index if not exists rounds_game_idx on public.rounds (game_id, round_number);
 
-alter table public.cities enable row level security;
 alter table public.games enable row level security;
 alter table public.rounds enable row level security;
 
-create or replace function public.start_game(p_nickname text)
+drop function if exists public.start_game(text);
+drop function if exists public.start_game(text, bigint);
+drop function if exists public.submit_guess(uuid, integer, double precision, double precision);
+drop function if exists public.submit_guess(uuid, integer, double precision, double precision, bigint);
+
+create function public.start_game(p_nickname text, p_city_id bigint)
 returns table (game_id uuid, round_number integer, city_name text)
 language plpgsql
 security definer
@@ -55,9 +49,9 @@ begin
     raise exception 'Nick musi mieć od 2 do 20 znaków';
   end if;
 
-  select * into selected_city from public.cities order by random() limit 1;
+  select * into selected_city from public.cities where id = p_city_id and country = 'PL';
   if not found then
-    raise exception 'Brak miast w bazie. Zaimportuj dane GeoNames.';
+    raise exception 'Nie znaleziono wylosowanego polskiego miasta.';
   end if;
 
   insert into public.games (nickname) values (btrim(p_nickname)) returning id into selected_game;
@@ -66,7 +60,7 @@ begin
 end;
 $$;
 
-create or replace function public.submit_guess(p_game_id uuid, p_round_number integer, p_lat double precision, p_lng double precision)
+create function public.submit_guess(p_game_id uuid, p_round_number integer, p_lat double precision, p_lng double precision, p_next_city_id bigint)
 returns jsonb
 language plpgsql
 security definer
@@ -117,12 +111,15 @@ begin
       'finished', true, 'next_round', null, 'next_city_name', null);
   end if;
 
-  select c.* into next_city from public.cities c
-  where not exists (select 1 from public.rounds r where r.game_id = p_game_id and r.city_id = c.id)
-  order by random() limit 1;
-  if not found then
-    raise exception 'Za mało miast w bazie do rozegrania pięciu rund';
+  if p_next_city_id is null then
+    raise exception 'Brak miasta dla następnej rundy';
   end if;
+
+  select * into next_city from public.cities where id = p_next_city_id and country = 'PL';
+  if not found or exists (select 1 from public.rounds where game_id = p_game_id and city_id = p_next_city_id) then
+    raise exception 'Następne miasto jest nieprawidłowe lub już wykorzystane';
+  end if;
+
   insert into public.rounds (game_id, round_number, city_id) values (p_game_id, p_round_number + 1, next_city.id);
 
   return jsonb_build_object('city_name', target_city.name, 'lat', target_city.lat, 'lng', target_city.lng,
@@ -131,9 +128,10 @@ begin
 end;
 $$;
 
-revoke all on function public.start_game(text) from public, anon, authenticated;
-revoke all on function public.submit_guess(uuid, integer, double precision, double precision) from public, anon, authenticated;
-grant execute on function public.start_game(text) to service_role;
-grant execute on function public.submit_guess(uuid, integer, double precision, double precision) to service_role;
-grant all on public.cities, public.games, public.rounds to service_role;
+revoke all on function public.start_game(text, bigint) from public, anon, authenticated;
+revoke all on function public.submit_guess(uuid, integer, double precision, double precision, bigint) from public, anon, authenticated;
+grant execute on function public.start_game(text, bigint) to service_role;
+grant execute on function public.submit_guess(uuid, integer, double precision, double precision, bigint) to service_role;
+grant select on public.cities to service_role;
+grant all on public.games, public.rounds to service_role;
 grant usage, select on all sequences in schema public to service_role;

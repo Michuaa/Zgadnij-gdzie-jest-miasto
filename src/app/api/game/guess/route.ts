@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getRandomCity } from "@/lib/cities";
 import { isInsidePoland } from "@/lib/poland";
 import { getSupabase } from "@/lib/supabase";
 
@@ -9,11 +10,14 @@ export async function POST(request: Request) {
       typeof lat !== "number" || typeof lng !== "number" || !Number.isFinite(lat) || !Number.isFinite(lng) || !isInsidePoland(lat, lng)) {
       return NextResponse.json({ error: "Wskaż poprawny punkt na terenie Polski." }, { status: 400 });
     }
-    const { data, error } = await getSupabase().rpc("submit_guess", {
+    const supabase = getSupabase();
+    const nextCity = roundNumber < 5 ? await getRandomCity(supabase, gameId) : null;
+    const { data, error } = await supabase.rpc("submit_guess", {
       p_game_id: gameId,
       p_round_number: roundNumber,
       p_lat: lat,
       p_lng: lng,
+      p_next_city_id: nextCity?.id ?? null,
     });
     if (error) throw error;
     return NextResponse.json(data);

@@ -6,7 +6,6 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "import:cities": "node --env-file=.env.local scripts/import-cities.mjs",
     "lint": "eslint ."
   },
   "dependencies": {
