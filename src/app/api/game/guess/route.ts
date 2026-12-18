@@ -5,9 +5,10 @@ import { getSupabase } from "@/lib/supabase";
 
 export async function POST(request: Request) {
   try {
-    const { gameId, roundNumber, lat, lng } = await request.json();
+    const { gameId, roundNumber, lat, lng, elapsedSeconds } = await request.json();
     if (typeof gameId !== "string" || !/^\d+$/.test(gameId) || !Number.isInteger(roundNumber) || roundNumber < 1 || roundNumber > 5 ||
-      typeof lat !== "number" || typeof lng !== "number" || !Number.isFinite(lat) || !Number.isFinite(lng) || !isInsidePoland(lat, lng)) {
+      typeof lat !== "number" || typeof lng !== "number" || !Number.isFinite(lat) || !Number.isFinite(lng) || !isInsidePoland(lat, lng) ||
+      !Number.isInteger(elapsedSeconds) || elapsedSeconds < 0 || elapsedSeconds > 60) {
       return NextResponse.json({ error: "Wskaż poprawny punkt na terenie Polski." }, { status: 400 });
     }
     const supabase = getSupabase();
@@ -20,7 +21,13 @@ export async function POST(request: Request) {
       p_next_city_id: nextCity?.id ?? null,
     });
     if (error) throw error;
-    return NextResponse.json(data);
+    const result = data as { points: number; total_score: number };
+    const timeMultiplier = (60 - elapsedSeconds) / 60;
+    const points = Math.round(result.points * timeMultiplier);
+    const totalScore = result.total_score - result.points + points;
+    const { error: scoreError } = await supabase.from("uzytkownicy").update({ wynik: totalScore }).eq("id", gameId);
+    if (scoreError) throw scoreError;
+    return NextResponse.json({ ...result, points, total_score: totalScore });
   } catch (error) {
     const message = error instanceof Error ? error.message :
       typeof error === "object" && error !== null && "message" in error ? String(error.message) :
